@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "persiapan-wisuda",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-06",
+  "routes": [
+    {
+      "pattern": "wisuda.marhabanstudio.my.id",
+      "custom_domain": true
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "WISUDA_DB",
+      "database_name": "WISUDA_DB",
+      "database_id": "9e7ded89-cb60-4e88-aeaf-e4ca32876850"
+    }
+  ],
+  "assets": {
+    "directory": "./public/",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

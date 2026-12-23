@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+
+  <title>Dashboard Crew Wisuda</title>
+  <link rel="icon" href="/studio.svg" type="image/svg+xml">
+  <link rel="shortcut icon" href="/studio.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/app.css">
+
+  <!-- Terapkan tema sebelum render agar tidak berkedip -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+<body>
+  <header class="nav-bar">
+    <div class="brand">
+      <img src="/studio.svg" alt="Marhaban Studio"
+        onerror="this.style.visibility='hidden'">
+      <div>
+        <h1>Crew Wisuda</h1>
+        <p>Marhaban Studio · Inventaris</p>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ganti tema">
+        <img src="/round-dark-mode.svg" class="theme-icon theme-icon-light" alt="">
+        <img src="/outline-wb-sunny.svg" class="theme-icon theme-icon-dark" alt="">
+      </button>
+      <button class="button nav-cta" id="logoutBtn" type="button">Keluar ↗</button>
+    </div>
+  </header>
+
+  <section class="hero-band hero-band-compact">
+    <div class="mesh" aria-hidden="true"></div>
+    <div class="container intro">
+      <div>
+        <span class="eyebrow">Panel administrasi</span>
+        <h2>Inventaris wisuda.</h2>
+        <p>Kelola perlengkapan, pantau jumlah barang, dan tandai barang yang sudah diperiksa.</p>
+      </div>
+      <button class="button button-secondary-sm" id="refreshBtn" type="button">↻ Muat ulang</button>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="message" id="message" role="status" aria-live="polite"></div>
+
+    <section class="stats" aria-label="Statistik inventaris">
+      <article class="stat">
+        <div class="stat-label">Total jenis barang</div>
+        <div class="stat-value" id="totalItems">—</div>
+        <div class="stat-note">Jenis inventaris terdaftar</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">Sudah diperiksa</div>
+        <div class="stat-value" id="checkedItems">—</div>
+        <div class="stat-note">Jenis barang yang selesai dicek</div>
+        <div class="progress" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">Belum diperiksa</div>
+        <div class="stat-value" id="pendingItems">—</div>
+        <div class="stat-note">Jenis barang yang perlu dicek</div>
+      </article>
+    </section>
+
+    <section class="panel" id="addPanel">
+      <div class="panel-heading">
+        <div>
+          <h3>Tambah barang</h3>
+          <p>Masukkan perlengkapan baru ke daftar inventaris.</p>
+        </div>
+      </div>
+
+      <form id="addForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="itemName">Nama barang</label>
+            <input id="itemName" name="nama" type="text" maxlength="150"
+              placeholder="Contoh: Kabel roll" required>
+          </div>
+
+          <div class="field">
+            <label for="itemCategory">Kategori</label>
+            <select id="itemCategory" name="kategori" required>
+              <option value="core">Perlengkapan utama</option>
+              <option value="video">Video</option>
+              <option value="audio">Audio</option>
+              <option value="network">Jaringan</option>
+              <option value="power">Kelistrikan</option>
+              <option value="support">Pendukung</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="itemQuantity">Jumlah</label>
+            <input id="itemQuantity" name="jumlah" type="text" maxlength="50"
+              value="1 buah" required>
+          </div>
+
+          <button class="button button-primary-sm" id="addBtn" type="submit">+ Tambah</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h3>Daftar inventaris</h3>
+          <p>Periksa kondisi dan kelengkapan setiap jenis barang.</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input class="search" id="searchInput" type="search"
+          placeholder="Cari nama atau kategori barang..." aria-label="Cari barang">
+        <span class="result-count" id="resultCount">Memuat...</span>
+      </div>
+
+      <div class="filter-tabs" id="filterTabs" role="group" aria-label="Filter status">
+        <button class="tab-ghost active" type="button" data-filter="all">Semua<span class="tab-count" id="countAll">0</span></button>
+        <button class="tab-ghost" type="button" data-filter="pending">Belum dicek<span class="tab-count" id="countPending">0</span></button>
+        <button class="tab-ghost" type="button" data-filter="done">Sudah dicek<span class="tab-count" id="countDone">0</span></button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Barang</th>
+              <th>Kategori</th>
+              <th>Jumlah</th>
+              <th>Pemeriksaan</th>
+              <th class="col-actions">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody">
+            <tr><td colspan="5" class="empty">Memuat inventaris...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Crew Wisuda · Marhaban Studio
+    </footer>
+  </main>
+
+  <div id="customConfirmModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <p id="customConfirmText" class="modal-text">Yakin ingin melanjutkan aksi ini?</p>
+      <div class="modal-actions">
+        <button id="customConfirmNo" class="button" type="button">Batal</button>
+        <button id="customConfirmYes" class="button button-danger-solid" type="button">Yakin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    const $ = (selector) => document.querySelector(selector);
+
+// ---------- Tema ----------
+const themeToggle = $("#theme-toggle");
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+
+  try {
+    localStorage.setItem("theme", theme);
+  } catch (e) {}
+
+  if (themeToggle) {
+    themeToggle.setAttribute(
+      "aria-label",
+      theme === "dark"
+        ? "Aktifkan tema terang"
+        : "Aktifkan tema gelap"
+    );
+  }
+}
+
+if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+        const currentTheme =
+            document.documentElement.getAttribute("data-theme") || "light";
+
+        applyTheme(currentTheme === "dark" ? "light" : "dark");
+    });
+}
+
+applyTheme(
+    document.documentElement.getAttribute("data-theme") || "light"
+);
+
+    // ---------- Elemen & state ----------
+    const els = {
+      message: $("#message"),
+      total: $("#totalItems"),
+      checked: $("#checkedItems"),
+      pending: $("#pendingItems"),
+      progress: $("#progressBar"),
+      body: $("#itemsBody"),
+      count: $("#resultCount"),
+      search: $("#searchInput"),
+      tabs: $("#filterTabs"),
+      countAll: $("#countAll"),
+      countPending: $("#countPending"),
+      countDone: $("#countDone"),
+      addForm: $("#addForm"),
+      addBtn: $("#addBtn"),
+      refreshBtn: $("#refreshBtn"),
+      logoutBtn: $("#logoutBtn"),
+      modal: $("#customConfirmModal"),
+      modalText: $("#customConfirmText"),
+      modalYes: $("#customConfirmYes"),
+      modalNo: $("#customConfirmNo")
+    };
+
+    let items = [];
+    let statusFilter = "all";
+    let messageTimer;
+
+    const categories = {
+      core: "Perlengkapan utama",
+      video: "Video",
+      audio: "Audio",
+      network: "Jaringan",
+      power: "Kelistrikan",
+      support: "Pendukung"
+    };
+
+    // ---------- Util ----------
+    function askConfirm(messageText) {
+      return new Promise((resolve) => {
+        els.modalText.textContent = messageText;
+        els.modal.classList.add("active");
+
+        const cleanup = () => {
+          els.modal.classList.remove("active");
+          els.modalYes.removeEventListener("click", onYes);
+          els.modalNo.removeEventListener("click", onNo);
+        };
+        const onYes = () => { cleanup(); resolve(true); };
+        const onNo = () => { cleanup(); resolve(false); };
+
+        els.modalYes.addEventListener("click", onYes);
+        els.modalNo.addEventListener("click", onNo);
+      });
+    }
+
+    function showMessage(text, type = "success") {
+      clearTimeout(messageTimer);
+      els.message.textContent = text;
+      els.message.className = "message show " + type;
+      messageTimer = setTimeout(() => { els.message.className = "message"; }, 5000);
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+          ...options.headers
+        }
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        window.location.replace("/login.html");
+        throw new Error("Sesi berakhir. Silakan login kembali.");
+      }
+
+      const text = await response.text();
+      let data = null;
+
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error("Server mengirim respons yang tidak valid.");
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(data?.error || data?.message || `Permintaan gagal (${response.status}).`);
+      }
+
+      return data;
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function isChecked(item) {
+      return item.checked === true || item.checked === 1 || item.checked === "1";
+    }
+
+    // ---------- Render ----------
+    function renderStats() {
+      const checked = items.filter(isChecked).length;
+      const total = items.length;
+      const pending = total - checked;
+
+      els.total.textContent = total;
+      els.checked.textContent = checked;
+      els.pending.textContent = pending;
+      els.progress.style.width = (total ? Math.round((checked / total) * 100) : 0) + "%";
+
+      els.countAll.textContent = total;
+      els.countPending.textContent = pending;
+      els.countDone.textContent = checked;
+    }
+
+    function renderItems() {
+      const query = els.search.value.trim().toLocaleLowerCase("id");
+
+      const filtered = items.filter((item) => {
+        const checked = isChecked(item);
+        if (statusFilter === "done" && !checked) return false;
+        if (statusFilter === "pending" && checked) return false;
+
+        const name = String(item.nama ?? "").toLocaleLowerCase("id");
+        const category = String(
+          categories[item.kategori] || item.kategori || ""
+        ).toLocaleLowerCase("id");
+
+        return name.includes(query) || category.includes(query);
+      });
+
+      els.count.textContent = `${filtered.length} dari ${items.length} barang`;
+
+      if (filtered.length === 0) {
+        els.body.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty">
+              ${items.length === 0
+                ? "Belum ada barang terdaftar.<br>Tambahkan barang menggunakan formulir di atas."
+                : "Barang yang kamu cari tidak ditemukan."}
+            </td>
+          </tr>`;
+        return;
+      }
+
+      els.body.innerHTML = filtered.map((item) => {
+        const checked = isChecked(item);
+        const id = Number(item.id);
+        const catKey = categories[item.kategori] ? item.kategori : "";
+        const category = categories[item.kategori] || item.kategori || "Lainnya";
+
+        return `
+          <tr class="${checked ? "is-done" : ""}">
+            <td data-label="Barang">
+              <div>
+                <div class="item-name">${escapeHTML(item.nama)}</div>
+                <div class="item-sub">ID #${escapeHTML(item.id)}</div>
+              </div>
+            </td>
+            <td data-label="Kategori">
+              <span class="category ${catKey ? "cat-" + catKey : ""}">${escapeHTML(category)}</span>
+            </td>
+            <td data-label="Jumlah"><span class="item-qty">${escapeHTML(item.jumlah)}</span></td>
+            <td data-label="Pemeriksaan">
+              <label class="check-label">
+                <input
+                  type="checkbox"
+                  data-action="check"
+                  data-id="${id}"
+                  ${checked ? "checked" : ""}
+                  aria-label="Tandai ${escapeHTML(item.nama)} sudah diperiksa">
+                <span class="status ${checked ? "status-done" : "status-pending"}">
+                  ${checked ? "Sudah dicek" : "Belum dicek"}
+                </span>
+              </label>
+            </td>
+            <td data-label="Aksi" class="col-actions">
+              <button class="button button-danger" type="button" data-action="delete" data-id="${id}">
+                Hapus
+              </button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    // ---------- Data ----------
+    async function loadItems() {
+      els.refreshBtn.disabled = true;
+      els.refreshBtn.textContent = "Memuat...";
+
+      try {
+        const data = await api("/api/items");
+
+        if (!Array.isArray(data)) {
+          throw new Error("Format daftar barang dari server tidak sesuai.");
+        }
+
+        items = data;
+        renderStats();
+        renderItems();
+      } catch (error) {
+        if (error.message) showMessage(error.message, "error");
+        els.body.innerHTML = `
+          <tr><td colspan="5" class="empty">
+            Gagal memuat inventaris. Periksa koneksi lalu tekan Muat ulang.
+          </td></tr>`;
+        els.count.textContent = "Gagal memuat";
+      } finally {
+        els.refreshBtn.disabled = false;
+        els.refreshBtn.textContent = "↻ Muat ulang";
+      }
+    }
+
+    // ---------- Event ----------
+    els.addForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const nama = $("#itemName").value.trim();
+      const kategori = $("#itemCategory").value;
+      const jumlah = $("#itemQuantity").value.trim();
+
+      if (!nama || nama.length > 150 || !jumlah || jumlah.length > 50) {
+        showMessage("Nama dan jumlah barang wajib diisi. Maksimal 50 karakter untuk jumlah.", "error");
+        return;
+      }
+
+      els.addBtn.disabled = true;
+      els.addBtn.textContent = "Menyimpan...";
+
+      try {
+        await api("/api/items", {
+          method: "POST",
+          body: JSON.stringify({ nama, kategori, jumlah })
+        });
+
+        els.addForm.reset();
+        $("#itemQuantity").value = "1 buah";
+        showMessage("Barang berhasil ditambahkan.");
+        await loadItems();
+      } catch (error) {
+        showMessage(error.message || "Gagal menambahkan barang.", "error");
+      } finally {
+        els.addBtn.disabled = false;
+        els.addBtn.textContent = "+ Tambah";
+      }
+    });
+
+    els.body.addEventListener("change", async (event) => {
+      const checkbox = event.target.closest('input[data-action="check"]');
+      if (!checkbox) return;
+
+      const id = Number(checkbox.dataset.id);
+      const checked = checkbox.checked;
+      checkbox.disabled = true;
+
+      try {
+        await api("/api/check", {
+          method: "POST",
+          body: JSON.stringify({ id, checked })
+        });
+
+        const item = items.find((entry) => Number(entry.id) === id);
+        if (item) item.checked = checked ? 1 : 0;
+
+        renderStats();
+        renderItems();
+        showMessage(checked
+          ? "Barang ditandai sudah diperiksa."
+          : "Status pemeriksaan barang diperbarui.");
+      } catch (error) {
+        showMessage(error.message || "Gagal memperbarui checklist.", "error");
+        await loadItems();
+      }
+    });
+
+    els.body.addEventListener("click", async (event) => {
+      const button = event.target.closest('button[data-action="delete"]');
+      if (!button) return;
+
+      const id = Number(button.dataset.id);
+      const item = items.find((entry) => Number(entry.id) === id);
+      if (!item) return;
+
+      const isConfirmed = await askConfirm(`Hapus barang "${item.nama}" dari inventaris?`);
+      if (!isConfirmed) return;
+
+      button.disabled = true;
+
+      try {
+        await api(`/api/items/${id}`, { method: "DELETE" });
+        showMessage("Barang berhasil dihapus.");
+        await loadItems();
+      } catch (error) {
+        showMessage(error.message || "Gagal menghapus barang.", "error");
+        button.disabled = false;
+      }
+    });
+
+    els.tabs.addEventListener("click", (event) => {
+      const tab = event.target.closest("button[data-filter]");
+      if (!tab) return;
+
+      statusFilter = tab.dataset.filter;
+      els.tabs.querySelectorAll(".tab-ghost").forEach((el) => {
+        el.classList.toggle("active", el === tab);
+      });
+      renderItems();
+    });
+
+    els.search.addEventListener("input", renderItems);
+    els.refreshBtn.addEventListener("click", loadItems);
+
+    els.logoutBtn.addEventListener("click", async () => {
+      const isConfirmed = await askConfirm("Yakin ingin keluar dari dashboard?");
+      if (!isConfirmed) return;
+
+      els.logoutBtn.disabled = true;
+
+      try {
+        await api("/api/logout", { method: "POST" });
+        window.location.replace("/login.html");
+      } catch (error) {
+        showMessage(error.message || "Gagal keluar. Coba lagi.", "error");
+        els.logoutBtn.disabled = false;
+      }
+    });
+
+    // ---------- Init ----------
+    async function init() {
+      try {
+        const session = await api("/api/session").catch(() => null);
+
+        if (!session || session.authenticated !== true) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        await loadItems();
+      } catch (error) {
+        window.location.replace("/login.html");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fafafa">
+  <meta name="description" content="Login Dashboard Wisuda">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Login — Dashboard Wisuda</title>
+  <link rel="icon" href="/studio.ico" sizes="any">
+  <link rel="icon" href="/studio.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="login-shell">
+    <div class="mesh" aria-hidden="true"></div>
+    <main class="login-container">
+      <header class="login-brand">
+        <img class="logo" src="/studio.svg" alt="Logo Studio" width="72" height="72"
+          onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2272%22><circle cx=%2236%22 cy=%2236%22 r=%2236%22 fill=%22%23171717%22/></svg>'">
+        <h1>Dashboard Wisuda</h1>
+        <p>Sistem pengelolaan data wisuda</p>
+      </header>
+
+      <section class="card login-card" aria-labelledby="login-title">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:var(--space-sm);">
+          <button class="theme-toggle" id="themeToggle"
+            type="button" aria-label="Ganti tema">
+
+            <img src="/round-dark-mode.svg"
+                 class="theme-icon theme-icon-light" alt="">
+
+            <img src="/outline-wb-sunny.svg"
+                 class="theme-icon theme-icon-dark" alt="">
+          </button>
+        </div>
+        <h2 id="login-title">Selamat datang 👋</h2>
+        <p class="login-subtitle">Masuk menggunakan akun administrator untuk melanjutkan.</p>
+
+        <div id="message" class="message" role="alert" aria-live="polite"></div>
+
+        <form id="loginForm" autocomplete="on">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" placeholder="Masukkan username"
+              autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="128">
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <input class="password-input" id="password" name="password" type="password"
+                placeholder="Masukkan password" autocomplete="current-password" required maxlength="1024">
+              <button class="toggle-password" id="togglePassword" type="button"
+                aria-controls="password" aria-pressed="false">Lihat</button>
+            </div>
+          </div>
+
+          <div class="field remember-session">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+              <input
+                type="checkbox"
+                id="autoLogout"
+                name="autoLogout"
+                checked
+                style="width:17px;height:17px;accent-color:var(--primary);"
+              >
+              <span>Otomatis logout setelah 7 hari</span>
+            </label>
+            <small style="display:block;margin-top:5px;color:var(--text-muted);">
+              Jika tidak dicentang, kamu tetap login sampai logout secara manual.
+            </small>
+          </div>
+
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAFrKCXCh7-Rh5xZO" data-theme="auto" data-language="id"
+            style="margin-top:var(--space-sm)"></div>
+
+          <button class="button button-primary" id="submitBtn" type="submit" style="width:100%;margin-top:var(--space-sm);">
+            Masuk ke Dashboard
+          </button>
+        </form>
+      </section>
+
+      <footer class="login-footer">
+        <strong>Wisuda Dashboard</strong><br>
+        &copy; <span id="year"></span> Studio. All rights reserved.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+    const autoLogoutInput = document.getElementById("autoLogout");
+    const form = document.getElementById("loginForm");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const submitBtn = document.getElementById("submitBtn");
+    const togglePassword = document.getElementById("togglePassword");
+    const message = document.getElementById("message");
+    const themeToggle = document.getElementById("themeToggle");
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+    
+      try {
+        localStorage.setItem('theme', theme);
+      } catch (e) {}
+    
+      themeToggle.setAttribute(
+        'aria-label',
+        theme === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'
+      );
+    }
+    themeToggle.addEventListener('click', function () {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+
+    function showMessage(text, type = "error") {
+      message.textContent = text;
+      message.className = "message " + type;
+      message.style.display = "block";
+    }
+
+    togglePassword.addEventListener("click", () => {
+      const isPassword = passwordInput.type === "password";
+      passwordInput.type = isPassword ? "text" : "password";
+      togglePassword.textContent = isPassword ? "Sembunyikan" : "Lihat";
+      togglePassword.setAttribute("aria-pressed", String(isPassword));
+    });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!username) {
+      showMessage("Username belum diisi.");
+      usernameInput.focus();
+      return;
+    }
+
+    if (!password) {
+      showMessage("Password belum diisi.");
+      passwordInput.focus();
+      return;
+    }
+
+    const turnstileInput = document.querySelector(
+      '[name="cf-turnstile-response"]'
+    );
+
+    const turnstileToken = turnstileInput?.value || "";
+
+    if (!turnstileToken) {
+      showMessage("Silakan selesaikan verifikasi keamanan.");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    usernameInput.disabled = true;
+    passwordInput.disabled = true;
+    submitBtn.textContent = "Memeriksa akun...";
+
+    message.style.display = "none";
+    message.textContent = "";
+
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({
+          username,
+          password,
+          turnstileToken,
+          autoLogout: autoLogoutInput.checked
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        throw new Error("Username atau password salah. Periksa kembali.");
+      }
+
+      if (response.status === 403) {
+        throw new Error(data.error || "Verifikasi keamanan gagal.");
+      }
+
+      if (response.status === 429) {
+        throw new Error("Terlalu banyak percobaan login. Coba lagi nanti.");
+      }
+
+      if (response.status === 503) {
+        throw new Error(data.error || "Server sedang mengalami masalah konfigurasi.");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || "Login gagal. Silakan coba lagi.");
+      }
+
+      if (data.ok !== true) {
+        throw new Error("Respons server tidak valid.");
+      }
+
+      showMessage("Login berhasil! Mengalihkan ke dashboard...", "success");
+
+      window.location.replace("/dashboard.html");
+
+    } catch (error) {
+      showMessage(
+        error instanceof TypeError
+          ? "Tidak dapat menghubungi server. Periksa koneksi internet."
+          : error.message,
+        "error"
+      );
+
+      submitBtn.disabled = false;
+      usernameInput.disabled = false;
+      passwordInput.disabled = false;
+      submitBtn.textContent = "Masuk ke Dashboard";
+
+      if (typeof turnstile !== "undefined") {
+        turnstile.reset();
+      }
+    }
+  });
+
+  // Cek jika pengguna sudah memiliki sesi aktif
+  (async function checkExistingSession() {
+    try {
+      const response = await fetch("/api/session", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      if (response.ok) {
+        const data = await response.json().catch(() => ({}));
+        if (data.authenticated === true) {
+          window.location.replace("/dashboard.html");
+        }
+      }
+    } catch (_) {}
+  })();
+  </script>
+</body>
+</html>
